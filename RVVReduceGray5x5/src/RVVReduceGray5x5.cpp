@@ -70,10 +70,11 @@ namespace wx::Simd
 
             // RvvMask my_mask;
 
-            size_t vlmax = __riscv_vsetvlmax_e8m1();  // 获取最大向量长度
-            int8_t mask_flag[] = { 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, \
-                1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0 };
-            // vbool8_t vec_mask = __riscv_vmseq_vx_i8m1_b8(__riscv_vle8_v_i8m1(mask_flag, vlmax), 1, vlmax);
+            SIMD_INLINE vbool8_t AlternatingEvenMask(size_t vl)
+            {
+                vuint8m1_t idx = __riscv_vid_v_u8m1(vl);
+                return __riscv_vmseq_vx_u8m1_b8(__riscv_vand_vx_u8m1(idx, 1, vl), 0, vl);
+            }
         }
 
         // @brief 加载vl个数据到向量寄存器，并由uint8_t扩展为uint16_t.
@@ -216,7 +217,7 @@ namespace wx::Simd
 
             // vuint8m1_t __riscv_vcompress_vm_u8m1(vuint8m1_t vs2, vbool8_t vs1, size_t vl);
             // PS: [TODO] vec_mask可以在最外层调用的地方加载，提供给所有的图片使用，效率更高
-            vbool8_t vec_mask = __riscv_vmseq_vx_i8m1_b8(__riscv_vle8_v_i8m1(mask_flag, vlmax), 1, vlmax);
+            vbool8_t vec_mask = AlternatingEvenMask(vl);
             vec_u8_result = __riscv_vcompress_vm_u8m1(vec_u8_result, vec_mask, vl);
             __riscv_vse8_v_u8m1(dst, vec_u8_result, vl / 2);
 
@@ -325,7 +326,7 @@ int main(int argc, char *argv[])
     // vbool8_t __riscv_vmseq_vx_i8m1_b8(vint8m1_t vs2, int8_t rs1, size_t vl);
     vbool8_t vec_mask = __riscv_vmseq_vx_i8m1_b8(__riscv_vle8_v_i8m1(flag, vlmax), 1, vlmax);
 #else
-    vbool8_t vec_mask = __riscv_vmseq_vx_i8m1_b8(__riscv_vle8_v_i8m1(wx::Simd::Rvv::mask_flag, wx::Simd::Rvv::vlmax), 1, wx::Simd::Rvv::vlmax);    
+    vbool8_t vec_mask = wx::Simd::Rvv::AlternatingEvenMask(__riscv_vsetvlmax_e8m1());
 #endif
 
     uint8_t aaa[32] = { 0x01, 0x02, 0x03, 0x04, 0x01, 0x02, 0x03, 0x04, 0x01, 0x02, 0x03, 0x04, 0x01, 0x02, 0x03, 0x04, 0x01, 0x02, 0x03, 0x04, 0x01, 0x02, 0x03, 0x04, 0x01, 0x02, 0x03, 0x04, 0x01, 0x02, 0x03, 0x04 };
